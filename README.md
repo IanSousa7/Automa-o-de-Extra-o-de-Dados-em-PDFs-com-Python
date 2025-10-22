@@ -1,0 +1,1 @@
+# Automa-o-de-Extra-o-de-Dados-em-PDFs-com-Python
