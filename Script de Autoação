@@ -1,0 +1,51 @@
+import pdfplumber   # Para abrir e extrair texto do PDF
+import re           # Para buscar padrões usando expressões regulares
+import csv          # Para salvar os resultados em um arquivo CSV
+
+# Caminho do PDF e do arquivo com números
+pdf_path = "arquivo.pdf"
+arquivo_numeros = "numeros.txt"
+output_csv = "resultado.csv"
+
+# 1. Carregar lista de números completos a partir do arquivo externo
+with open(arquivo_numeros, "r", encoding="utf-8") as f:
+    numeros_completos = [linha.strip() for linha in f if linha.strip()]
+
+# 2. Definir padrões para extrair valores específicos
+padrao_servicos = re.compile(r"SERVIÇOS CONTRATADOS.*?(\d+,\d{2})")
+padrao_telefonica = re.compile(r"SERVIÇOS TELEFÔNICA BRASIL.*?(\d+,\d{2})")
+padrao_total = re.compile(r"TOTAL.*?(\d+,\d{2})")
+
+dados = []
+
+# 3. Abrir o PDF e percorrer todas as páginas
+with pdfplumber.open(pdf_path) as pdf:
+    for i, pagina in enumerate(pdf.pages, start=1):
+        texto = pagina.extract_text()
+        if not texto:
+            continue
+
+        # 4. Verificar se algum número da lista está presente na página
+        numero_encontrado = next((numero for numero in numeros_completos if numero in texto), None)
+        if numero_encontrado:
+            # 5. Buscar os valores usando regex
+            servicos = padrao_servicos.search(texto)
+            telefonica = padrao_telefonica.search(texto)
+            total = padrao_total.search(texto)
+
+            # 6. Adicionar os dados à lista
+            dados.append({
+                "Página": i,
+                "Número Encontrado": numero_encontrado,
+                "Serviços Contratados": servicos.group(1) if servicos else "",
+                "Serviços Telefônica": telefonica.group(1) if telefonica else "",
+                "Total": total.group(1) if total else ""
+            })
+
+# 7. Salvar os resultados em CSV
+with open(output_csv, "w", newline="", encoding="utf-8") as f:
+    writer = csv.DictWriter(f, fieldnames=["Página", "Número Encontrado", "Serviços Contratados", "Serviços Telefônica", "Total"])
+    writer.writeheader()
+    writer.writerows(dados)
+
+print(f"Extração concluída! Dados salvos em {output_csv}")
